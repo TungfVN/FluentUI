@@ -14,7 +14,7 @@
 You can load Fluent through a GitHub Release:
 
 ```lua
-local Library = loadstring(game:GetService("HttpService"):GetAsync("https://github.com/ActualMasterOogway/Fluent-Renewed/releases/latest/download/Fluent.luau", true))()
+local Library = loadstring(game:GetService("HttpService"):GetAsync("https://github.com/TungfVN/FluentUI/releases/latest/download/Fluent.luau", true))()
 ```
 
 ```lua
