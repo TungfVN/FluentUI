@@ -1,296 +1,321 @@
-local Library = loadstring(game:HttpGetAsync("https://github.com/ActualMasterOogway/Fluent-Renewed/releases/latest/download/Fluent.luau"))()
+-- Example cho main lib (Fluent 1.1.0 bản chỉnh) | RightControl: ẩn/hiện
+local env = getgenv and getgenv() or _G
+if env.Fluent and not env.Fluent.Unloaded then pcall(function() env.Fluent:Destroy() end) end
+
+local Library = loadstring(game:HttpGet("https://pastefy.app/hLd3u8Qw/raw"))()
 local SaveManager = loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/ActualMasterOogway/Fluent-Renewed/master/Addons/SaveManager.luau"))()
 local InterfaceManager = loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/ActualMasterOogway/Fluent-Renewed/master/Addons/InterfaceManager.luau"))()
- 
-local Window = Library:CreateWindow{
-    Title = `Fluent {Library.Version}`,
-    SubTitle = "by Actual Master Oogway",
-    TabWidth = 160,
-    Size = UDim2.fromOffset(830, 525),
-    Resize = true, -- Resize this ^ Size according to a 1920x1080 screen, good for mobile users but may look weird on some devices
-    MinSize = Vector2.new(470, 380),
-    Acrylic = true, -- The blur may be detectable, setting this to false disables blur entirely
-    Theme = "Dark",
-    MinimizeKey = Enum.KeyCode.RightControl -- Used when theres no MinimizeKeybind
-}
-
--- Fluent Renewed provides ALL 1544 Lucide 0.469.0 https://lucide.dev/icons/ Icons and ALL 9072 Phosphor 2.1.0 https://phosphoricons.com/ Icons for the tabs, icons are optional
-local Tabs = {
-    Main = Window:CreateTab{
-        Title = "Main",
-        Icon = "phosphor-users-bold"
-    },
-    Settings = Window:CreateTab{
-        Title = "Settings",
-        Icon = "settings"
-    }
-}
-
+local HttpService = game:GetService("HttpService")
 local Options = Library.Options
+local ready = false -- chặn callback ghi đè cài đặt giao diện đã lưu lúc khởi tạo
 
-Library:Notify{
-    Title = "Notification",
-    Content = "This is a notification",
-    SubContent = "SubContent", -- Optional
-    Duration = 5 -- Set to nil to make the notification not disappear
+local Window = Library:CreateWindow({
+    Title = "Fluent Example",
+    SubTitle = "v" .. Library.Version,
+    TabWidth = 160,
+    Size = UDim2.fromOffset(640, 460),
+    Acrylic = false,
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.RightControl,
+})
+
+local Tabs = {
+    Home = Window:AddTab({ Title = "Home", Icon = "home" }),
+    Main = Window:AddTab({ Title = "Elements", Icon = "layout-grid" }),
+    Look = Window:AddTab({ Title = "Appearance", Icon = "palette" }),
+    Config = Window:AddTab({ Title = "Config", Icon = "save" }),
 }
 
-local Paragraph = Tabs.Main:CreateParagraph("Paragraph", {
-    Title = "Paragraph",
-    Content = "This is a paragraph.\nSecond line!"
-})
+local function notify(content, sub)
+    Library:Notify({ Title = "Example", Content = content, SubContent = sub, Duration = 4 })
+end
 
-print(Paragraph.Value)
-
-Paragraph:SetValue("This paragraph text is changed!")
-
-print(Paragraph.Value)
-
-Tabs.Main:CreateParagraph("Aligned Paragraph", {
-    Title = "Paragraph",
-    Content = "This is a paragraph with a center alignment!",
-    TitleAlignment = "Middle",
-    ContentAlignment = Enum.TextXAlignment.Center
-})
-
-Tabs.Main:CreateButton{
-    Title = "Button",
-    Description = "Very important button",
-    Callback = function()
-        Window:Dialog{
-            Title = "Title",
-            Content = "This is a dialog",
-            Buttons = {
-                {
-                    Title = "Confirm",
-                    Callback = function()
-                        print("Confirmed the dialog.")
-                    end
-                },
-                {
-                    Title = "Cancel",
-                    Callback = function()
-                        print("Cancelled the dialog.")
-                    end
-                }
-            }
-        }
-    end
-}
-
-local Toggle = Tabs.Main:CreateToggle("MyToggle", {Title = "Toggle", Default = false })
-
-Toggle:OnChanged(function()
-    print("Toggle changed:", Options.MyToggle.Value)
-end)
-
-Options.MyToggle:SetValue(false)
-
-local Slider = Tabs.Main:CreateSlider("Slider", {
-    Title = "Slider",
-    Description = "This is a slider",
-    Default = 2,
-    Min = 0,
-    Max = 5,
-    Rounding = 1,
-    Callback = function(Value)
-        print("Slider was changed:", Value)
-    end
-})
-
-Slider:OnChanged(function(Value)
-    print("Slider changed:", Value)
-end)
-
-Slider:SetValue(3)
-
-local Dropdown = Tabs.Main:CreateDropdown("Dropdown", {
-    Title = "Dropdown",
-    Values = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen"},
-    Multi = false,
-    Default = 1,
-})
-
-Dropdown:SetValue("four")
-
-Dropdown:OnChanged(function(Value)
-    print("Dropdown changed:", Value)
-end)
-
-local MultiDropdown = Tabs.Main:CreateDropdown("MultiDropdown", {
-    Title = "Dropdown",
-    Description = "You can select multiple values.",
-    Values = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen"},
-    Multi = true,
-    Default = {"seven", "twelve"},
-})
-
-MultiDropdown:SetValue{
-    three = true,
-    five = true,
-    seven = false
-}
-
-MultiDropdown:SetValues{"fifteen", "sixteen", "seventeen"}
-
-MultiDropdown:OnChanged(function(Value)
-    local Values = {}
-    for Value, State in next, Value do
-        Values[#Values + 1] = Value
-    end
-    print("Mutlidropdown changed:", table.concat(Values, ", "))
-end)
-
-local MultiInstanceDropdown = Tabs.Main:CreateDropdown("MultiInstanceDropdown", {
-    Title = "Instance Dropdown",
-    Description = "You can select multiple values and any instance or any other value!",
-    Values = {workspace, 5, Enum.JoinSource, Enum.MarketplaceBulkPurchasePromptStatus.Error},
-    Multi = true,
-    Default = {workspace},
-})
-
-MultiInstanceDropdown:OnChanged(function(Value)
-    local Values = {}
-    for Value, State in next, Value do
-        Values[#Values + 1] = typeof(Value)
-    end
-    print("Mutlidropdown with instance selection changed:", table.concat(Values, ", "))
-end)
-
-local Colorpicker = Tabs.Main:CreateColorpicker("Colorpicker", {
-    Title = "Colorpicker",
-    Default = Color3.fromRGB(96, 205, 255)
-})
-
-Colorpicker:OnChanged(function()
-    print("Colorpicker changed:", Colorpicker.Value)
-end)
-
-Colorpicker:SetValueRGB(Color3.fromRGB(0, 255, 140))
-
-local TColorpicker = Tabs.Main:CreateColorpicker("TransparencyColorpicker", {
-    Title = "Colorpicker",
-    Description = "but you can change the transparency.",
-    Transparency = 0,
-    Default = Color3.fromRGB(96, 205, 255)
-})
-
-TColorpicker:OnChanged(function()
-    print(
-        "TColorpicker changed:", TColorpicker.Value,
-        "Transparency:", TColorpicker.Transparency
-    )
-end)
-
-local Keybind = Tabs.Main:CreateKeybind("Keybind", {
-    Title = "KeyBind",
-    Mode = "Toggle", -- Always, Toggle, Hold
-    Default = "LeftControl", -- String as the name of the keybind (MB1, MB2 for mouse buttons)
-
-    -- Occurs when the keybind is clicked, Value is `true`/`false`
-    Callback = function(Value)
-        print("Keybind clicked!", Value)
-    end,
-
-    -- Occurs when the keybind itself is changed, `New` is a KeyCode Enum OR a UserInputType Enum
-    ChangedCallback = function(New)
-        print("Keybind changed!", New)
-    end
-})
-
--- OnClick is only fired when you press the keybind and the mode is Toggle
--- Otherwise, you will have to use Keybind:GetState()
-Keybind:OnClick(function()
-    print("Keybind clicked:", Keybind:GetState())
-end)
-
-Keybind:OnChanged(function()
-    print("Keybind changed:", Keybind.Value)
-end)
-
+---------------------------------------------------------------- HOME
+local Status = Tabs.Home:AddParagraph({ Title = "Trạng thái", Content = "Đang tải..." })
+local started = os.clock()
 task.spawn(function()
-    while true do
-        wait(1)
-
-        -- example for checking if a keybind is being pressed
-        local state = Keybind:GetState()
-        if state then
-            print("Keybind is being held down")
-        end
-
-        if Library.Unloaded then break end
+    while not Library.Unloaded do
+        local s = math.floor(os.clock() - started)
+        Status:SetDesc(string.format("Người chơi: %s\nĐã chạy: %02d:%02d",
+            game:GetService("Players").LocalPlayer.Name, s // 60, s % 60))
+        task.wait(1)
     end
 end)
 
-Keybind:SetValue("MB2", "Toggle") -- Sets keybind to MB2, mode to Hold
-
-local Input = Tabs.Main:CreateInput("Input", {
-    Title = "Input",
-    Default = "Default",
-    Placeholder = "Placeholder",
-    Numeric = false, -- Only allows numbers
-    Finished = false, -- Only calls callback when you press enter
-    Callback = function(Value)
-        print("Input changed:", Value)
-    end
+Tabs.Home:AddButton({
+    Title = "Thông báo",
+    Description = "Gửi một notification",
+    Callback = function() notify("Xin chào!", "Đây là SubContent") end,
 })
 
-Input:OnChanged(function()
-    print("Input updated:", Input.Value)
-end)
+Tabs.Home:AddDiscord({
+    Title = "Discord Server",
+    Description = "Tham gia cộng đồng",
+    Link = "", -- dán link discord.gg/... của bạn vào đây
+    Button = "Copy Invite",
+})
 
-Tabs.Main:CreateButton{
-    Title = "Really Really big Dropdown",
-    Description = "",
+---------------------------------------------------------------- ELEMENTS
+local Basic = Tabs.Main:AddSection("Cơ bản")
+
+Basic:AddButton({
+    Title = "Dialog",
+    Description = "Hộp thoại xác nhận",
     Callback = function()
-        local Values = {}
-
-        for i = 1, 1000 do
-            Values[i] = i
-        end
-
-        Tabs.Main:AddDropdown("BIGDropdown", {
-            Title = "Big Dropdown",
-            Values = Values,
-            Multi = false,
-            Default = 1,
+        Window:Dialog({
+            Title = "Xác nhận",
+            Content = "Bạn có chắc không?",
+            Buttons = {
+                { Title = "Có", Callback = function() notify("Đã chọn Có") end },
+                { Title = "Không", Callback = function() notify("Đã chọn Không") end },
+            },
         })
+    end,
+})
+
+Basic:AddToggle("MyToggle", {
+    Title = "Toggle",
+    Description = "Bật/tắt",
+    Default = false,
+    Callback = function(v) print("Toggle:", v) end,
+})
+
+Basic:AddSlider("MySlider", {
+    Title = "Slider",
+    Description = "Từ 0 đến 100",
+    Default = 50, Min = 0, Max = 100, Rounding = 0,
+    Callback = function(v) print("Slider:", tonumber(v)) end,
+})
+
+Basic:AddSlider("MyDecimal", {
+    Title = "Slider số lẻ",
+    Default = 2.5, Min = 0, Max = 5, Rounding = 1,
+    -- lib có thể trả về chuỗi khi số tròn, nên luôn tonumber
+    Callback = function(v) print("Decimal:", tonumber(v)) end,
+})
+
+local Select = Tabs.Main:AddSection("Lựa chọn & nhập liệu")
+local weapons = { "Melee", "Sword", "Gun", "Fruit" }
+
+Select:AddDropdown("MyDropdown", {
+    Title = "Dropdown",
+    Values = weapons,
+    Default = "Melee",
+    Callback = function(v) print("Dropdown:", v) end,
+})
+
+local Multi = Select:AddDropdown("MyMulti", {
+    Title = "Multi Dropdown",
+    Description = "Chọn nhiều mục",
+    Values = weapons,
+    Multi = true,
+    Default = {}, -- multi bắt buộc có Default là bảng
+    Callback = function(value)
+        local picked = {}
+        for _, name in ipairs(weapons) do
+            if value[name] then table.insert(picked, name) end
+        end
+        print("Multi:", table.concat(picked, ", "))
+    end,
+})
+Multi:SetValue({ Melee = true, Sword = true })
+
+Select:AddInput("MyInput", {
+    Title = "Input",
+    Description = "Nhấn Enter để xác nhận",
+    Default = "",
+    Placeholder = "Nhập gì đó...",
+    Finished = true,
+    Callback = function(text) print("Input:", text) end,
+})
+
+local Advanced = Tabs.Main:AddSection("Nâng cao")
+
+local Keybind = Advanced:AddKeybind("MyKeybind", {
+    Title = "Keybind",
+    Mode = "Toggle", -- Always / Toggle / Hold
+    Default = "F", -- chuột: MouseLeft / MouseRight
+    ChangedCallback = function(key) print("Đổi phím:", key) end,
+})
+Keybind:OnClick(function() notify("Keybind: " .. tostring(Keybind:GetState())) end)
+
+Advanced:AddColorpicker("MyColor", {
+    Title = "Colorpicker",
+    Default = Color3.fromRGB(96, 205, 255),
+    Callback = function(c) print("Màu:", c) end,
+})
+
+Advanced:AddColorpicker("MyAlphaColor", {
+    Title = "Colorpicker có độ trong suốt",
+    Default = Color3.fromRGB(255, 90, 90),
+    Transparency = 0,
+})
+
+local bigMade = false
+Advanced:AddButton({
+    Title = "Dropdown 200 mục",
+    Description = "Tạo thêm element khi đang chạy",
+    Callback = function()
+        if bigMade then return notify("Đã tạo rồi") end
+        bigMade = true
+        local list = {}
+        for i = 1, 200 do list[i] = "Item " .. i end
+        Advanced:AddDropdown("UI_Big", { Title = "Big Dropdown", Values = list, Default = 1 })
+    end,
+})
+
+---------------------------------------------------------------- APPEARANCE
+local Look = Tabs.Look:AddSection("Giao diện")
+
+local function apply(fn)
+    if ready then fn() Library:SaveSettings() end
+end
+
+Look:AddDropdown("UI_Theme", {
+    Title = "Theme",
+    Values = Library.Themes,
+    Default = Library.Theme,
+    Callback = function(name) Library:SetTheme(name) end,
+})
+
+Look:AddColorpicker("UI_Accent", {
+    Title = "Màu nhấn",
+    Default = Library.AccentColor or Color3.fromRGB(76, 194, 255),
+    Callback = function(c) apply(function() Library:SetAccent(c) end) end,
+})
+
+Look:AddButton({
+    Title = "Khôi phục màu theme",
+    Callback = function() apply(function() Library:SetAccent(nil) end) end,
+})
+
+Look:AddToggle("UI_Transparent", {
+    Title = "Nền trong suốt",
+    Default = Library.Transparency,
+    Callback = function(v) apply(function() Library:ToggleTransparency(v) end) end,
+})
+
+Look:AddInput("UI_Image", {
+    Title = "Ảnh nền",
+    Description = "ID ảnh/decal, để trống để xóa",
+    Default = Library.BackgroundImage,
+    Finished = true,
+    Callback = function(text)
+        if not Library:SetBackgroundImage(text, notify) then notify("ID không hợp lệ") end
+        Library:SaveSettings()
+    end,
+})
+
+Look:AddSlider("UI_ImageAlpha", {
+    Title = "Độ rõ ảnh nền",
+    Default = Library.ImageVisibility, Min = 0.1, Max = 0.6, Rounding = 2,
+    Callback = function(v) apply(function() Library:SetImageVisibility(tonumber(v)) end) end,
+})
+
+---------------------------------------------------------------- CONFIG
+local FOLDER = "FluentExample"
+local AUTO = FOLDER .. "/autoload.txt"
+local hasFiles = writefile and readfile and isfile and isfolder and makefolder and listfiles
+
+local function pathOf(name) return FOLDER .. "/" .. name .. ".json" end
+
+local function listConfigs()
+    local names = {}
+    if hasFiles then
+        for _, file in ipairs(listfiles(FOLDER)) do
+            local name = file:match("([^/\\]+)%.json$")
+            if name then table.insert(names, name) end
+        end
     end
-}
+    return names
+end
 
--- Addons:
--- SaveManager (Allows you to have a configuration system)
--- InterfaceManager (Allows you to have a interface managment system)
+local function saveConfig(name)
+    local data = {}
+    for idx, o in pairs(Options) do
+        if not (idx:match("^UI_") or idx:match("^CFG_")) then
+            if o.Type == "Colorpicker" then
+                data[idx] = { hex = o.Value:ToHex(), alpha = o.Transparency }
+            elseif o.Type == "Keybind" then
+                data[idx] = { key = o.Value, mode = o.Mode }
+            elseif o.Type == "Slider" then
+                data[idx] = { value = tonumber(o.Value) }
+            elseif o.Type == "Dropdown" and o.Multi then
+                local set = {}
+                for k, v in pairs(o.Value) do
+                    if type(k) == "string" and v then set[k] = true end
+                end
+                data[idx] = { value = set }
+            else
+                data[idx] = { value = o.Value }
+            end
+        end
+    end
+    writefile(pathOf(name), HttpService:JSONEncode(data))
+end
 
--- Hand the library over to our managers
-SaveManager:SetLibrary(Library)
-InterfaceManager:SetLibrary(Library)
+local function loadConfig(name)
+    if not isfile(pathOf(name)) then return false end
+    local ok, data = pcall(function() return HttpService:JSONDecode(readfile(pathOf(name))) end)
+    if not ok then return false end
+    for idx, saved in pairs(data) do
+        local o = Options[idx]
+        if o then
+            pcall(function()
+                if o.Type == "Colorpicker" then
+                    o:SetValueRGB(Color3.fromHex(saved.hex), saved.alpha)
+                elseif o.Type == "Keybind" then
+                    o:SetValue(saved.key, saved.mode)
+                else
+                    o:SetValue(saved.value)
+                end
+            end)
+        end
+    end
+    return true
+end
 
--- Ignore keys that are used by ThemeManager.
--- (we dont want configs to save themes, do we?)
-SaveManager:IgnoreThemeSettings()
+local Config = Tabs.Config:AddSection("Cấu hình")
 
--- You can add indexes of elements the save manager should ignore
-SaveManager:SetIgnoreIndexes{}
+if not hasFiles then
+    Config:AddParagraph({ Title = "Không hỗ trợ", Content = "Executor này không có hàm đọc/ghi file." })
+else
+    if not isfolder(FOLDER) then makefolder(FOLDER) end
 
--- use case for doing it this way:
--- a script hub could have themes in a global folder
--- and game configs in a separate folder per game
-InterfaceManager:SetFolder("FluentScriptHub")
-SaveManager:SetFolder("FluentScriptHub/specific-game")
+    Config:AddInput("CFG_Name", { Title = "Tên config", Default = "default" })
+    local List = Config:AddDropdown("CFG_List", { Title = "Danh sách", Values = listConfigs(), AllowNull = true })
 
-InterfaceManager:BuildInterfaceSection(Tabs.Settings)
-SaveManager:BuildConfigSection(Tabs.Settings)
+    local function refresh()
+        List:SetValues(listConfigs())
+        List:SetValue(nil)
+    end
+    local function chosen()
+        return List.Value or Options.CFG_Name.Value:gsub("[^%w_%- ]", "")
+    end
 
+    Config:AddButton({ Title = "Lưu", Callback = function()
+        local name = Options.CFG_Name.Value:gsub("[^%w_%- ]", "")
+        if name == "" then return notify("Tên config không hợp lệ") end
+        saveConfig(name)
+        refresh()
+        notify("Đã lưu: " .. name)
+    end })
+    Config:AddButton({ Title = "Tải", Callback = function()
+        local name = chosen()
+        notify(loadConfig(name) and ("Đã tải: " .. name) or ("Không tải được: " .. name))
+    end })
+    Config:AddButton({ Title = "Tự tải khi chạy", Callback = function()
+        local name = chosen()
+        if not isfile(pathOf(name)) then return notify("Hãy lưu config trước") end
+        writefile(AUTO, name)
+        notify("Autoload: " .. name)
+    end })
+    Config:AddButton({ Title = "Làm mới danh sách", Callback = refresh })
+end
+
+Config:AddButton({ Title = "Unload UI", Callback = function() Library:Destroy() end })
 
 Window:SelectTab(1)
-
-Library:Notify{
-    Title = "Fluent",
-    Content = "The script has been loaded.",
-    Duration = 8
-}
-
--- You can use the SaveManager:LoadAutoloadConfig() to load a config
--- which has been marked to be one that auto loads!
-SaveManager:LoadAutoloadConfig()
+ready = true
+if hasFiles and isfile(AUTO) then loadConfig(readfile(AUTO)) end
+notify("Đã tải xong")
